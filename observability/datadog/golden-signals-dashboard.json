@@ -1,0 +1,97 @@
+{
+  "title": "Tax Billing API - Golden Signals",
+  "description": "Four golden signals for taxbilling-api. Source of truth: observability/datadog/golden-signals-dashboard.json",
+  "layout_type": "ordered",
+  "template_variables": [
+    { "name": "env", "prefix": "env", "available_values": [], "default": "dev" }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "Latency (p50 / p95 / p99)",
+        "type": "timeseries",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "display_type": "line",
+            "queries": [
+              { "data_source": "metrics", "name": "lat50", "query": "p50:trace.aspnet_core.request{service:taxbilling-api,$env}" },
+              { "data_source": "metrics", "name": "lat95", "query": "p95:trace.aspnet_core.request{service:taxbilling-api,$env}" },
+              { "data_source": "metrics", "name": "lat99", "query": "p99:trace.aspnet_core.request{service:taxbilling-api,$env}" }
+            ],
+            "formulas": [
+              { "formula": "lat50", "alias": "p50" },
+              { "formula": "lat95", "alias": "p95" },
+              { "formula": "lat99", "alias": "p99" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Traffic (req/s by endpoint)",
+        "type": "timeseries",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "display_type": "bars",
+            "queries": [
+              { "data_source": "metrics", "name": "hits", "query": "sum:trace.aspnet_core.request.hits{service:taxbilling-api,$env} by {resource_name}.as_rate()" }
+            ],
+            "formulas": [ { "formula": "hits" } ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Error rate (%)",
+        "type": "timeseries",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "display_type": "line",
+            "queries": [
+              { "data_source": "metrics", "name": "errs", "query": "sum:trace.aspnet_core.request.errors{service:taxbilling-api,$env}.as_count()" },
+              { "data_source": "metrics", "name": "reqs", "query": "sum:trace.aspnet_core.request.hits{service:taxbilling-api,$env}.as_count()" }
+            ],
+            "formulas": [ { "formula": "100 * errs / reqs", "alias": "error %" } ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Saturation: CPU % (api container, per task)",
+        "type": "timeseries",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "display_type": "line",
+            "queries": [
+              { "data_source": "metrics", "name": "cpu", "query": "avg:ecs.fargate.cpu.percent{container_name:api,$env} by {task_arn}" }
+            ],
+            "formulas": [ { "formula": "cpu" } ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Saturation: memory (api container, per task)",
+        "type": "timeseries",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "display_type": "line",
+            "queries": [
+              { "data_source": "metrics", "name": "mem", "query": "avg:ecs.fargate.mem.usage{container_name:api,$env} by {task_arn}" }
+            ],
+            "formulas": [ { "formula": "mem" } ]
+          }
+        ]
+      }
+    }
+  ]
+}
